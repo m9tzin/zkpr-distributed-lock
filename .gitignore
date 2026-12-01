@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+shared/recurso.txt
+shared/*.log
+roteiro-trabalho.pdf
