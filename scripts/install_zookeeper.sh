@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ZK_VERSION="${ZK_VERSION:-3.9.3}"
+ZK_VERSION="${ZK_VERSION:-3.9.7}"
 ZK_DIR="/opt/zookeeper"
 ZK_DATA_DIR="/var/lib/zookeeper"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,8 +9,10 @@ PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 VENV_DIR="${HOME}/venv-zookeeper"
 
 echo "=== [1/5] Atualizando pacotes e instalando OpenJDK 17 e Python 3 ==="
-sudo apt-get update -qq
-sudo apt-get install -y -qq openjdk-17-jre-headless python3 python3-venv python3-pip curl tar
+# Logo após o boot da VM o unattended-upgrades segura o lock do dpkg; espera até 10 min
+APT_GET="sudo apt-get -o DPkg::Lock::Timeout=600"
+${APT_GET} update -qq
+${APT_GET} install -y -qq openjdk-17-jre-headless python3 python3-venv python3-pip curl tar
 
 echo "=== [2/5] Baixando Apache ZooKeeper ${ZK_VERSION} ==="
 TARBALL="apache-zookeeper-${ZK_VERSION}-bin.tar.gz"
@@ -19,8 +21,9 @@ URL_CDN="https://dlcdn.apache.org/zookeeper/zookeeper-${ZK_VERSION}/${TARBALL}"
 URL_ARCHIVE="https://archive.apache.org/dist/zookeeper/zookeeper-${ZK_VERSION}/${TARBALL}"
 
 if [[ ! -f "${TMP_TAR}" ]]; then
-  curl -fL --retry 3 -o "${TMP_TAR}" "${URL_CDN}" \
-    || curl -fL --retry 3 -o "${TMP_TAR}" "${URL_ARCHIVE}"
+  curl -fL --retry 3 -o "${TMP_TAR}.partial" "${URL_CDN}" \
+    || curl -fL --retry 3 -o "${TMP_TAR}.partial" "${URL_ARCHIVE}"
+  mv "${TMP_TAR}.partial" "${TMP_TAR}"
 fi
 
 echo "=== [3/5] Instalando em ${ZK_DIR} e aplicando config/zoo.cfg ==="
